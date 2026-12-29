@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SousChat feed</title>
+<style>
+:root{color-scheme:light dark}body{font:16px/1.5 system-ui,sans-serif;max-width:640px;margin:0 auto;padding:24px 16px}
+h1{font-size:22px;margin:0}header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+li{padding:14px 0;border-top:1px solid #8884;display:flex;gap:12px;align-items:center}ol{list-style:none;padding:0}
+.t{flex:1;min-width:0}.t b{display:block}.t span{font-size:14px;opacity:.72}
+button{font:inherit;padding:8px 12px;min-height:44px;border:1px solid #8886;border-radius:8px;background:none;color:inherit;cursor:pointer}
+button:hover{background:#8882}#msg{min-height:24px}
+</style>
+<header><h1>Your feed</h1><label>Variety <input id="v" type="range" min="0" max="1" step="0.1" value="0.2"></label></header>
+<p id="msg" role="status">Like or dislike something and the feed re-ranks.</p><ol id="feed"></ol>
+<script>
+let user;try{user=localStorage.sous||(localStorage.sous='u'+Math.random().toString(36).slice(2))}catch{user='demo'}
+const $=i=>document.getElementById(i);
+async function load(){
+  try{const r=await fetch(`/feed?user_id=${user}&k=10&variety=${$('v').value}`);if(!r.ok)throw 0;
+    $('feed').replaceChildren(...(await r.json()).items.map(i=>{
+      const li=document.createElement('li'),t=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span');
+      t.className='t';b.textContent=i.title;s.textContent=i.topics.join(', ')+' · '+i.why;t.append(b,s);li.append(t);
+      for(const[a,l]of[['like','Like'],['dislike','Dislike']]){const x=document.createElement('button');x.textContent=l;
+        x.setAttribute('aria-label',l+' '+i.title);x.onclick=()=>send(i,a);li.append(x)}return li}))
+  }catch{$('msg').textContent='Could not load the feed. Is the server running?'}}
+async function send(i,action){const r=await fetch('/feedback',{method:'POST',headers:{'content-type':'application/json'},
+  body:JSON.stringify({user_id:user,item_id:i.item_id,action})}).catch(()=>({}));
+  $('msg').textContent=r.ok?`Saved: ${action} ${i.title}`:'That was not saved. Try again.';if(r.ok)load()}
+$('v').onchange=load;load()
+</script></html>
